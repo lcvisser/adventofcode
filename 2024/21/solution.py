@@ -1,4 +1,5 @@
 import functools
+import itertools
 import math
 
 # Numeric keypad
@@ -81,6 +82,7 @@ def find_movement(src, dst, keypad_name):
     return shortest_path
 
 
+@functools.cache
 def find_sequence_for_keypad(code, keypad_name):
     sequence = ""
     for s, d in zip(code[:-1], code[1:]):
@@ -90,11 +92,26 @@ def find_sequence_for_keypad(code, keypad_name):
     return sequence
 
 
-def find_sequence_for(code):
+def find_sequence_for(code, robot_chain_length):
     numeric_keypad_sequence = find_sequence_for_keypad('A' + code, "numeric")
-    directional_keypad_sequence1 = find_sequence_for_keypad('A' + numeric_keypad_sequence, "directional")
-    directional_keypad_sequence2 = find_sequence_for_keypad('A' + directional_keypad_sequence1, "directional")
-    return directional_keypad_sequence2
+    directional_keypad_sequence = find_sequence_for_keypad('A' + numeric_keypad_sequence, "directional")
+
+    for _ in range(robot_chain_length - 1):
+        new_directional_keypad_sequence = find_sequence_for_keypad('A' + directional_keypad_sequence, "directional")
+        directional_keypad_sequence = new_directional_keypad_sequence
+
+    return directional_keypad_sequence
+
+
+def compute_sum_of_complexities(codes, robot_chain_length):
+    sum_of_complexities = 0
+    for code in codes:
+        seq = find_sequence_for(code, robot_chain_length)
+        length = len(seq)
+        value = int(code[:-1])
+        sum_of_complexities += length * value
+
+    return sum_of_complexities
 
 
 # Read data
@@ -105,13 +122,10 @@ with open(input_file) as f:
 # Parse data
 codes = data.strip().split('\n')
 
-# Compute complexities and sum
-complexities = []
-for code in codes:
-    seq = find_sequence_for(code)
-    length = len(seq)
-    value = int(code[:-1])
-    complexities.append(length * value)
+# Part 1: Sum of complexities for chain length 2
+print(f"Sum of complexities: {compute_sum_of_complexities(codes, 2)}")
 
-# Part 1
-print(f"Sum of complexities: {sum(complexities)}")
+# Part 2: Sum of complexities for chain length 25
+print(f"Sum of complexities: {compute_sum_of_complexities(codes, 25)}")
+
+# 611316972632 too low
